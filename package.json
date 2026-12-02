@@ -2,7 +2,14 @@
   "name": "groundwork-node",
   "private": true,
   "description": "groundwork-node's test build, on node",
-  "scripts": { "test": "shadow-cljs compile test" },
-  "dependencies": { "big.js": "7.0.1" },
-  "devDependencies": { "shadow-cljs": "3.5.7" }
+  "scripts": {
+    "test": "shadow-cljs compile test"
+  },
+  "dependencies": {
+    "big.js": "7.0.1"
+  },
+  "devDependencies": {
+    "shadow-cljs": "3.5.7",
+    "eventsource": "2.0.2"
+  }
 }

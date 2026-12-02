@@ -9,8 +9,17 @@
                                      :steps [{:name :read :enter (fn [c] (.then (read!) #(steps/add-answer-to-context c %)))}]}})
      (def answer! (node/make-http-answerer handlers {:shaper shaper :log log :max-body-bytes 1048576}))
      ;; in the app's node:http request handler, for its address:
-     (answer! req res request)   ; request: what the steps get at :groundwork-steps/request"
+     (answer! req res request)   ; request: what the steps get at :groundwork-steps/request
+
+   And sse lines, the server stream groundwork-bridge's browser open-sse-line! reads:
+
+     (def lines (node/make-sse-lines))
+     (def open-line! (node/make-sse-answerer {:shaper shaper :log log :lines lines :ping-every-ms 15000
+                                              :sse-reconnect-after-ms 3000 :on-sse-open remember! :on-sse-close forget!}))
+     (open-line! req res request)                       ; at the app's sse address
+     (node/send-message-on-sse-line! line {:chat/said {:text \"hi\"}} nil)"
   (:require [groundwork-node.messages :as messages]
+            [groundwork-node.sse :as sse]
             [groundwork-shaped-json.api :as shaped-json]
             [malli.core :as malli]
             [malli.error :as malli-error]))
@@ -99,3 +108,48 @@
                                   #(send! res 200 (shaped-json/turn-data-into-json-text shaper %))))))))
             (.catch (fn [e] (log :error :groundwork-node/http-failed {:error e})
                       (when-not (.-headersSent res) (send! res 500 "{\"error\":\"failed\"}")))))))))
+
+;; -----------------------------------------------------------------------------
+;; sse lines
+
+(def sse-options-shape
+  "make-sse-answerer's options, every key required: the app's shaper and log; the lines
+   (make-sse-lines) it keeps open, for a stop and a count; how often a quiet line is pinged;
+   how long a browser waits before it reopens a broken line (sent first, as retry:); and
+   (f line) when a line opens and once when it closes, or nil."
+  [:map {:closed true}
+   [:shaper map?]
+   [:log fn?]
+   [:lines some?]
+   [:ping-every-ms pos-int?]
+   [:sse-reconnect-after-ms pos-int?]
+   [:on-sse-open [:maybe fn?]]
+   [:on-sse-close [:maybe fn?]]])
+
+(defn make-sse-lines
+  "A server's open sse lines: handed to make-sse-answerer; closed at a stop by
+   close-every-sse-line!, counted by count-open-lines."
+  []
+  (sse/make-sse-lines))
+
+(defn make-sse-answerer
+  "(fn [req res request]) opening an sse line on a node:http GET (405 for another method)
+   and keeping it open: retry: first, a ping every :ping-every-ms, (on-sse-open line), and
+   (on-sse-close line) once when the browser leaves or the server closes it. The line is a
+   map: :groundwork-node/request (what the app passed), :groundwork-node/last-event-id
+   (the browser's Last-Event-ID after a reconnect, or nil), :groundwork-node/id (unique per
+   line). Options checked here, once (sse-options-shape)."
+  [options]
+  (check! sse-options-shape options :sse-options)
+  (sse/make-sse-answerer options))
+
+(defn send-message-on-sse-line!
+  "Writes a named message on an open line, by the shaper the line keeps, with its id (nil
+   for none). Whether the line was open."
+  [line message id]
+  (sse/send-message-on-sse-line! line message id))
+
+(defn is-line-open? [line] (sse/is-line-open? line))
+(defn close-sse-line! [line] (sse/close-sse-line! line))
+(defn close-every-sse-line! [lines] (sse/close-every-sse-line! lines))
+(defn count-open-lines [lines] (sse/count-open-lines lines))

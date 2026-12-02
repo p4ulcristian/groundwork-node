@@ -12,7 +12,7 @@ Small on purpose: no server, rate limits or metrics of its own. The app's
 `node:http` server hands it its requests; the app's login sits in front.
 
 ```clojure
-io.github.p4ulcristian/groundwork-node {:git/tag "v0.1.0" :git/sha "2a9aa3f"}
+io.github.p4ulcristian/groundwork-node {:git/tag "v0.2.0" :git/sha "<sha>"}
 ```
 
 Needs [groundwork-steps](https://github.com/p4ulcristian/groundwork-steps) v0.2.0
@@ -45,6 +45,16 @@ the browser reads them) and malli.
 | `answer-message` | a promise of the answer to a message, as data; never rejected |
 | `answer-text` | a promise of the JSON text answering a message's JSON text: for any line the app has (a websocket) |
 | `handler-shape` `options-shape` `check-handlers!` | the shapes, checked |
+| `make-sse-lines` `make-sse-answerer` | sse lines, groundwork-bridge's server stream: `(fn [req res request])` for a GET at the app's sse address; `retry:` first, a ping every `:ping-every-ms`, `:on-sse-open` / `:on-sse-close` with the line; every option required (`sse-options-shape`), checked once |
+| `send-message-on-sse-line!` `is-line-open?` `close-sse-line!` `close-every-sse-line!` `count-open-lines` | the server writes a named message on a line by itself (with an id, or nil), closes one, closes all at a stop, counts them |
+
+sse lines are the lines bridge's JVM server writes, byte for byte, so bridge's browser
+`open-sse-line!` reads them (a test proves it): `retry: n`, then each message as
+`id:` and `data:` lines of the shaped JSON, and `: ping` while quiet. A line is a map:
+`:groundwork-node/request` (what the app passed), `:groundwork-node/last-event-id` (the
+browser's after a reconnect), `:groundwork-node/id`. This is what
+[groundwork-live-updates](https://github.com/p4ulcristian/groundwork-live-updates)'s Node
+half tells its changes on.
 
 The answer: the same names, each with its handler's answer or a refusal
 (`{:groundwork-steps/refused reason :groundwork-steps/data … :groundwork-steps/request-id …}`),
