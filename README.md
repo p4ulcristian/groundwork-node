@@ -12,7 +12,7 @@ Small on purpose: no server, rate limits or metrics of its own. The app's
 `node:http` server hands it its requests; the app's login sits in front.
 
 ```clojure
-io.github.p4ulcristian/groundwork-node {:git/tag "v0.2.0" :git/sha "c76ae3f"}
+io.github.p4ulcristian/groundwork-node {:git/tag "v0.3.0" :git/sha "9c0179b"}
 ```
 
 Needs [groundwork-steps](https://github.com/p4ulcristian/groundwork-steps) v0.2.0
