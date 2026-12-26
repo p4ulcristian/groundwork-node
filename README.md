@@ -45,6 +45,7 @@ the browser reads them) and malli.
 | `answer-message` | a promise of the answer to a message, as data; never rejected |
 | `answer-text` | a promise of the JSON text answering a message's JSON text: for any line the app has (a websocket) |
 | `handler-shape` `options-shape` `check-handlers!` | the shapes, checked |
+| `choose-compressed-copy` | a promise of the copy a release wrote beside a built file ([groundwork-browser-build](https://github.com/p4ulcristian/groundwork-browser-build)'s `file.br`, `file.gz`) that a request's Accept-Encoding takes, Brotli first: `{:file :coding :varies?}`, `:file` nil for the file itself, `:varies?` when the answer needs `vary: accept-encoding`; the app sends it, with its own headers |
 | `make-sse-lines` `make-sse-answerer` | sse lines, groundwork-bridge's server stream: `(fn [req res request])` for a GET at the app's sse address; `retry:` first, a ping every `:ping-every-ms`, `:on-sse-open` / `:on-sse-close` with the line; every option required (`sse-options-shape`), checked once |
 | `send-message-on-sse-line!` `is-line-open?` `close-sse-line!` `close-every-sse-line!` `count-open-lines` | the server writes a named message on a line by itself (with an id, or nil), closes one, closes all at a stop, counts them |
 

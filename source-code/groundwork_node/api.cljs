@@ -17,8 +17,13 @@
      (def open-line! (node/make-sse-answerer {:shaper shaper :log log :lines lines :ping-every-ms 15000
                                               :sse-reconnect-after-ms 3000 :on-sse-open remember! :on-sse-close forget!}))
      (open-line! req res request)                       ; at the app's sse address
-     (node/send-message-on-sse-line! line {:chat/said {:text \"hi\"}} nil)"
-  (:require [groundwork-node.messages :as messages]
+     (node/send-message-on-sse-line! line {:chat/said {:text \"hi\"}} nil)
+
+   And the compressed copy of a built file, for the app's own file answers:
+
+     (node/choose-compressed-copy \"out/web/js/main.09AC.js\" (aget (.-headers req) \"accept-encoding\"))"
+  (:require [groundwork-node.files :as files]
+            [groundwork-node.messages :as messages]
             [groundwork-node.sse :as sse]
             [groundwork-shaped-json.api :as shaped-json]
             [malli.core :as malli]
@@ -108,6 +113,12 @@
                                   #(send! res 200 (shaped-json/turn-data-into-json-text shaper %))))))))
             (.catch (fn [e] (log :error :groundwork-node/http-failed {:error e})
                       (when-not (.-headersSent res) (send! res 500 "{\"error\":\"failed\"}")))))))))
+
+(def choose-compressed-copy
+  "(choose-compressed-copy file accept-encoding): a promise of the copy a release wrote
+   beside a built file (file.br, else file.gz) that a request takes, {:file :coding
+   :varies?} (groundwork-node.files)."
+  files/choose-compressed-copy)
 
 ;; -----------------------------------------------------------------------------
 ;; sse lines
